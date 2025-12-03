@@ -1,0 +1,9 @@
+---
+
+install_monitoring_app_dir: "/monitoring"
+install_monitoring_git: "github.com/LeoAlecksey/composes_services.git"
+install_monitoring_git_path: "{{ undef(hint='deploy_compose_service_git_path variable is not defined') }}"
+install_monitoring_git_repo_url: "https://{{ install_monitoring_git }}"
+install_monitoring_branch_name: "main"
+install_monitoring_docker_compose_file: "{{ install_monitoring_app_dir }}/composes/vmagent_docker-exp_node_exp-amd.yml"
+install_monitoring_hostname: []

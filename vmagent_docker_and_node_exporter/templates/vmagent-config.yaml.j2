@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+---
+global:
+  scrape_interval: 15s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+scrape_configs:
+  - job_name: {{ install_monitoring_hostname }}
+    static_configs:
+      - targets: 
+          - localhost:9100
+          - localhost:8428
+        labels:
+          node_hostname: {{ install_monitoring_hostname }}

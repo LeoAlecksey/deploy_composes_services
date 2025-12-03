@@ -1,0 +1,87 @@
+---
+
+- name: "Check dir"
+  ansible.builtin.stat:
+    path: "{{ install_monitoring_app_dir }}"
+  register: "monitoring_dir_stat"
+
+- name: "Remove old dir"
+  when: "monitoring_dir_stat.stat.exists"
+  ansible.builtin.file:
+    path: "{{ install_monitoring_app_dir }}"
+    state: "absent"
+
+- name: "Check services"
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/monitoring.service"
+  register: "monitoring_stat"
+
+- name: "Stop/Disable monitoring.service"
+  when: "monitoring_stat.stat.exists"
+  ansible.builtin.systemd:
+    name: "monitoring.service"
+    state: "stopped"
+    enabled: "no"
+
+- name: "Remove service monitoring"
+  when: "monitoring_stat.stat.exists"
+  ansible.builtin.file:
+    state: "absent"
+    path: "/etc/systemd/system/monitoring.service"
+
+- name: "Reload systemd"
+  ansible.builtin.systemd:
+    daemon_reload: "yes"
+
+- name: "Create directory exists"
+  ansible.builtin.file:
+    path: "/db"
+    state: "directory"
+    mode: "0777"
+
+- name: Clone or update project from Git repository
+  ansible.builtin.git:
+    repo: "{{ install_monitoring_git_repo_url }}"
+    dest: "{{ install_monitoring_app_dir }}"
+    version: "{{ install_monitoring_branch_name }}"
+    depth: 1
+    recursive: yes
+    accept_hostkey: yes
+
+- name: "Configure folder permissions for group"
+  ansible.builtin.file:
+    path: "{{ install_monitoring_app_dir }}"
+    recurse: true
+    owner: "root"
+    group: "root"
+    mode: "g+rw"
+  when: "not ansible_check_mode"
+
+- name: "Add Hostname in var"
+  ansible.builtin.set_fact:
+    install_monitoring_hostname: "{{ ansible_hostname }}"
+
+- name: "Create vmagent-config.yaml"
+  ansible.builtin.template:
+    src: "vmagent-config.yaml.j2"
+    dest: "{{ install_monitoring_app_dir }}/vmagent-config.yaml"
+    mode: "644"
+  when: "not ansible_check_mode"
+
+- name: "Create systemd"
+  ansible.builtin.template:
+    src: "monitoring.service.j2"
+    dest: "/etc/systemd/system/monitoring.service"
+    mode: "644"
+  when: "not ansible_check_mode"
+
+- name: "Reload systemd"
+  ansible.builtin.systemd:
+    daemon_reload: "yes"
+
+- name: "Start/Enable service"
+  ansible.builtin.systemd:
+    name: "monitoring.service"
+    state: "started"
+    enabled: "yes"
+  when: "not ansible_check_mode"

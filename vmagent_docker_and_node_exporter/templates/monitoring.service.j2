@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=monitoring (VMagent, node_exporter, docker_exporter)
+After=network.target
+[Service]
+User=root
+Group=root
+Type=simple
+ExecStart=/usr/bin/docker compose -f /monitoring/composes/vmagent_docker-exp_node_exp-amd.yml up -d
+Restart=Always
+
+[Install]
+WantedBy=multi-user.target
